@@ -3,7 +3,7 @@
 Code, simulated-fab benchmark and results accompanying
 
 > S. Song, B.K. Lee, *Two-stage feature selection for lot cycle-time prediction in semiconductor wafer fabrication:
-> a real-fab case study with simulation-based validation*, submitted to **Advanced Engineering Informatics**, 2026.
+> a real-fab case study with simulation-based validation*, submitted to **Computers & Industrial Engineering**, 2026.
 
 TSFGA removes redundant features with a Pearson-correlation / mutual-information filter and then searches the
 remaining features with a genetic algorithm whose fitness trades feature reduction against mean relative accuracy
