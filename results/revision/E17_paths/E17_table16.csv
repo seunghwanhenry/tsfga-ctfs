@@ -1,0 +1,14 @@
+Configuration,Feature pool,Subset size chosen by,MRA,Δ vs TSFGA (%p),Features,Pairs |*r*| > 0.8,Jaccard
+§Search-based (Section 6.2),,,,,,,
+GA search,Filtered,TSFGA fitness,0.7222,—,7.2,0.0,0.307
+BGWO search,Filtered,TSFGA fitness,0.7411,+1.89,4.0,0.0,0.909
+GA search,All 54,TSFGA fitness,0.7169,-0.53,9.2,0.9,0.174
+§Ranking paths,,,,,,,
+RFE ranking,All 54,Best validation MRA,0.7361,+1.39,9.4,6.0,0.835
+RFE ranking,Filtered,Best validation MRA,0.7387,+1.65,5.2,0.0,0.883
+RFE ranking,All 54,TSFGA fitness,0.7225,+0.03,3.5,0.8,0.752
+RFE ranking,Filtered,TSFGA fitness,0.7345,+1.24,3.7,0.0,0.897
+PFI ranking,All 54,Best validation MRA,0.7386,+1.64,9.9,6.2,0.772
+PFI ranking,Filtered,Best validation MRA,0.7409,+1.87,5.6,0.0,0.811
+PFI ranking,All 54,TSFGA fitness,0.7176,-0.46,3.0,0.5,0.824
+PFI ranking,Filtered,TSFGA fitness,0.7388,+1.67,3.9,0.0,0.922

@@ -35,6 +35,13 @@ QUICK = dict(
     transfer=dict(regressors=["rf", "lgbm", "mlp", "svr", "dt"]),
     dataset2_methods=["ALL", "FILTER", "TSFGA", "PFI-SBS"], dataset2_seeds=[0, 1],
     interpret=dict(n_shap=300),
+    # additional experiments: E11 random-subset reference / size-matched comparison
+    revision=dict(sizes=[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 20, 28, 40, 54], n_draws=20,
+                  rank_seeds=[0], selections=None),
+    map=dict(extra=[0, 8], interaction=[0.0, 1.0], strength=0.5, processes=1, products=2, ops=2,
+             records=200, seeds=[0], methods=["ALL", "TSFGA", "BGWO", "PFI-SBS", "RFE", "DDA", "mRMR", "MI"]),
+    # E13 time structure / E14 data volume; see ctfs/revision.py (TMAP_DEFAULT, SMAP_DEFAULT); empty = defaults
+    tmap=dict(), smap=dict(),
 )
 
 FULL = copy.deepcopy(QUICK)
@@ -60,6 +67,13 @@ FULL.update(
     dataset2_methods=["ALL", "FILTER", "GA", "TSFGA", "mRMR", "MI", "DDA", "PFI-SBS", "NSGA2"],
     dataset2_seeds=list(range(5)),
     interpret=dict(n_shap=2000),
+    revision=dict(sizes=list(range(1, 21)) + [24, 28, 32, 36, 40, 44, 48, 54], n_draws=100,
+                  rank_seeds=[0, 1, 2, 3, 4], selections=None),
+    # E12 structure map (density x interaction); see ctfs/revision.py
+    map=dict(extra=[0, 8, 16], interaction=[0.0, 1.0], strength=0.5, processes=3, products=2, ops=3,
+             records=600, seeds=[0, 1, 2, 3, 4],
+             methods=["ALL", "TSFGA", "BGWO", "BGWO-acc", "PFI-SBS", "RFE", "DDA", "mRMR", "MI"]),
+    tmap=dict(), smap=dict(),
 )
 
 # alias kept for backward compatibility

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.log
+*.parquet
+results/*/cache/
+results/*/*/cache/
+results/quick/
+results/mini/
+results/smoke/
+results/launchtest/
+build/
+data/*.csv
+*.zip
+.ipynb_checkpoints/
+full_run.pid
+node_modules/

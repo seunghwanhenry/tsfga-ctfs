@@ -38,6 +38,9 @@ def make_regressor(name: str, seed: int = 0, fast: bool = False, n_jobs: int = 1
                                           early_stopping=True, random_state=seed))
     if name == "svr":
         return make_pipeline(StandardScaler(), SVR(C=10.0, epsilon=0.1, gamma="scale"))
+    if name == "ols":                                  # linear reference
+        from sklearn.linear_model import LinearRegression
+        return make_pipeline(StandardScaler(), LinearRegression())
     raise ValueError(name)
 
 

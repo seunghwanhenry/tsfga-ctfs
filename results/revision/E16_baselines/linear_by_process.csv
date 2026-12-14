@@ -1,0 +1,61 @@
+process,method,learner,k,MRA
+lithography,elastic net,rf,19,0.7363654545612881
+lithography,elastic net,ols,19,0.7187559113065312
+lithography,stepwise OLS (AIC),rf,15,0.739320316812534
+lithography,stepwise OLS (AIC),ols,15,0.7521426272892758
+lithography,stepwise OLS (BIC),rf,11,0.7489290907663623
+lithography,stepwise OLS (BIC),ols,11,0.7599096408935432
+lithography,VIF elimination,rf,46,0.7084079851812743
+lithography,VIF elimination,ols,46,0.664885693666245
+lithography,all features (OLS reference),rf,54,0.7092243398391556
+lithography,all features (OLS reference),ols,54,0.6867961029460127
+implantation,elastic net,rf,24,0.6960759196421382
+implantation,elastic net,ols,24,0.5643774074458655
+implantation,stepwise OLS (AIC),rf,18,0.7003950027333794
+implantation,stepwise OLS (AIC),ols,18,0.6220811879539904
+implantation,stepwise OLS (BIC),rf,11,0.7121677492006986
+implantation,stepwise OLS (BIC),ols,11,0.5886404115176482
+implantation,VIF elimination,rf,46,0.6626667789316579
+implantation,VIF elimination,ols,46,0.5083751245386577
+implantation,all features (OLS reference),rf,54,0.6715795139670666
+implantation,all features (OLS reference),ols,54,0.5490094776798805
+etching,elastic net,rf,46,0.750996565863862
+etching,elastic net,ols,46,0.6802534344666517
+etching,stepwise OLS (AIC),rf,16,0.7768494809390664
+etching,stepwise OLS (AIC),ols,16,0.7349597900417773
+etching,stepwise OLS (BIC),rf,11,0.7857519158902113
+etching,stepwise OLS (BIC),ols,11,0.7442395844379104
+etching,VIF elimination,rf,46,0.7380920872751924
+etching,VIF elimination,ols,46,0.6244590699035756
+etching,all features (OLS reference),rf,54,0.7499501653266085
+etching,all features (OLS reference),ols,54,0.6725079123379245
+metalization,elastic net,rf,27,0.7113706014212363
+metalization,elastic net,ols,27,0.5779181076586607
+metalization,stepwise OLS (AIC),rf,19,0.728590355167409
+metalization,stepwise OLS (AIC),ols,19,0.5964069775484566
+metalization,stepwise OLS (BIC),rf,11,0.7423177066500253
+metalization,stepwise OLS (BIC),ols,11,0.609885192384311
+metalization,VIF elimination,rf,46,0.6792979653233918
+metalization,VIF elimination,ols,46,0.5190329312190781
+metalization,all features (OLS reference),rf,54,0.6967079259481681
+metalization,all features (OLS reference),ols,54,0.5673725864128453
+deposition,elastic net,rf,29,0.6744651061037525
+deposition,elastic net,ols,29,0.5027503005498354
+deposition,stepwise OLS (AIC),rf,17,0.6848939159401548
+deposition,stepwise OLS (AIC),ols,17,0.5845658569005671
+deposition,stepwise OLS (BIC),rf,12,0.7008858234670882
+deposition,stepwise OLS (BIC),ols,12,0.5505044212136728
+deposition,VIF elimination,rf,46,0.6445173046226395
+deposition,VIF elimination,ols,46,0.4076046759200766
+deposition,all features (OLS reference),rf,54,0.6574297845640185
+deposition,all features (OLS reference),ols,54,0.4653296411260399
+planarization,elastic net,rf,28,0.6994142346640447
+planarization,elastic net,ols,28,0.6867381334145286
+planarization,stepwise OLS (AIC),rf,19,0.7120823118296699
+planarization,stepwise OLS (AIC),ols,19,0.7240258600060332
+planarization,stepwise OLS (BIC),rf,11,0.7278586448878909
+planarization,stepwise OLS (BIC),ols,11,0.7370171426195535
+planarization,VIF elimination,rf,46,0.6798240212967759
+planarization,VIF elimination,ols,46,0.6367429013137359
+planarization,all features (OLS reference),rf,54,0.6892429269263001
+planarization,all features (OLS reference),ols,54,0.6633532990763754

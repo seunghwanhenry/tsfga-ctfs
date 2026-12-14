@@ -30,7 +30,17 @@ from .metaheuristics import NSGA2, BinaryGWO, BinaryPSO, pick_from_pareto
 
 ALL_METHODS = ["ALL", "FILTER", "GA", "TSFGA", "mRMR", "MI", "DDA", "PFI-SBS",
                "BPSO", "BGWO", "NSGA2", "Boruta", "LASSO", "RFE"]
-STOCHASTIC = {"GA", "TSFGA", "BPSO", "BGWO", "NSGA2", "Boruta", "RFE", "PFI-SBS", "mRMR", "MI"}
+STOCHASTIC = {"GA", "TSFGA", "BPSO", "BGWO", "NSGA2", "Boruta", "RFE", "PFI-SBS", "mRMR", "MI", "TSFGA-pm05",
+              "BGWO-acc", "TSFGA-acc", "TSFGA-l20"}
+# named variants: (base method, GA parameter overrides, lambda or None)
+#   TSFGA-pm05 : the tuned GA of Appendix B
+#   BGWO-acc   : BGWO maximising validation MRA only (lambda = 1000 makes the reduction term a tie-breaker),
+#                i.e. the same objective as the ranking-based wrappers, which pick k by validation MRA
+#   TSFGA-acc  : TSFGA maximising validation MRA only (lambda = 1000, reduction term only breaks ties)
+#   TSFGA-l20  : TSFGA with lambda = 20, the weight at which one feature must add about 0.09 %p of MRA, close
+#                to the slope of the real-fab MRA-vs-size curves (Fig. 4) between 10 and 28 features
+VARIANTS = {"TSFGA-pm05": ("TSFGA", {"pm": 0.05}, None), "BGWO-acc": ("BGWO", {}, 1000.0),
+            "TSFGA-acc": ("TSFGA", {}, 1000.0), "TSFGA-l20": ("TSFGA", {}, 20.0)}
 
 
 def _mask(names, feature_names):
@@ -100,6 +110,12 @@ def _run_search(algo, search_feats, feature_names, ev, cfg, seed, ga_overrides=N
 
 def run_method(name, dproc, feature_names, cfg, seed=0, threshold=None, ga_overrides=None,
                lam=None):
+    if name in VARIANTS:
+        base, over, lam_v = VARIANTS[name]
+        r = run_method(base, dproc, feature_names, cfg, seed=seed, threshold=threshold,
+                       ga_overrides=dict(over, **(ga_overrides or {})), lam=lam if lam is not None else lam_v)
+        r["method"] = name
+        return r
     feature_names = list(feature_names)
     cfg = dict(cfg)
     if lam is not None:

@@ -1,24 +1,23 @@
 cff-version: 1.2.0
 message: "If you use this code or the simulated fab benchmark, please cite the paper below."
-title: "TSFGA: two-stage feature selection for lot cycle-time prediction in semiconductor wafer fabrication"
+title: "Feature selection for step cycle-time prediction in wafer fabrication: code and simulated-fab benchmark"
 authors:
   - family-names: Song
     given-names: Seunghwan
   - family-names: Lee
     given-names: Byung Kwon
     email: leebk@ut.ac.kr
-version: 1.0.0
-date-released: 2026-10-01
+version: 1.1.0
+date-released: 2026-12-14
 license: MIT
-repository-code: https://github.com/<user>/tsfga-ctfs
+repository-code: https://github.com/seunghwanhenry/tsfga-ctfs
 preferred-citation:
   type: article
-  title: "Two-stage feature selection for lot cycle-time prediction in semiconductor wafer fabrication: a real-fab case study with simulation-based validation"
+  title: "Feature selection for step cycle-time prediction in wafer fabrication: Evidence from a real fab and a controlled simulation benchmark"
   authors:
     - family-names: Song
       given-names: Seunghwan
     - family-names: Lee
       given-names: Byung Kwon
-  journal: "Computers & Industrial Engineering"
   year: 2026
-  notes: "submitted"
+  notes: "manuscript under review"

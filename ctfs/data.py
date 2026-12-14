@@ -60,6 +60,52 @@ FEATURE_NAMES = [f for f, _ in FEATURE_CATALOG]
 FEATURE_CATEGORY = dict(FEATURE_CATALOG)
 
 
+# noise features that become additional drivers (in pairs) when extra_drivers > 0; continuous
+# features only, none of them is a driver or a redundant proxy in the original fab
+EXTRA_DRIVER_POOL = ["perf_avg", "mttr", "mtbf", "tool_age", "loadport_wait", "dispatch_score",
+                     "tardiness", "due_pct", "product_mix", "wip_upstream", "wip_downstream",
+                     "moves_per_hour", "quality_rate", "throughput_7d", "lot_age_days", "perf_min"]
+
+
+# window aggregates (previous-24h / previous-week values in the real extract) that become slowly varying
+# series when time_feats > 0; the first eight are continuous, the rest partly discrete
+TIME_FEATURE_POOL = ["perf_avg", "mttr", "mtbf", "throughput_7d", "moves_per_hour", "wip_upstream",
+                     "wip_downstream", "quality_rate", "perf_min", "perf_max", "lots_released_24h",
+                     "lots_out_24h", "tool_age", "loadport_wait", "alarm_count_24h", "amhs_queue"]
+
+
+def _ou_paths(rng, n_paths, n_steps, tau_steps):
+    """Stationary Ornstein-Uhlenbeck paths with unit variance; tau_steps (array) = correlation time in steps."""
+    phi = np.exp(-1.0 / np.asarray(tau_steps, float))
+    out = np.empty((n_paths, n_steps))
+    out[:, 0] = rng.standard_normal(n_paths)
+    eps = rng.standard_normal((n_paths, n_steps))
+    s = np.sqrt(1 - phi ** 2)
+    for k in range(1, n_steps):
+        out[:, k] = phi * out[:, k - 1] + s * eps[:, k]
+    return out
+
+
+def _normal_scores(x):
+    from scipy.stats import norm, rankdata
+    return norm.ppf(rankdata(x) / (len(x) + 1))
+
+
+def _extra_driver_multiplier(block, extra_drivers, interaction, strength):
+    """exp(strength / sqrt(n_pairs) * sum over pairs of [(1-g)(z_a+z_b)/sqrt 2 + g sqrt 2 1(z_a>0) z_b])."""
+    assert extra_drivers % 2 == 0 and extra_drivers <= len(EXTRA_DRIVER_POOL), extra_drivers
+    g = float(interaction)
+    feats = EXTRA_DRIVER_POOL[:extra_drivers]
+    strength = strength / np.sqrt(extra_drivers // 2)
+    log_m = np.zeros(len(block))
+    for a, b in zip(feats[0::2], feats[1::2]):
+        za, zb = _normal_scores(block[a].to_numpy(float)), _normal_scores(block[b].to_numpy(float))
+        # gated interaction: b acts only when a is above its median ("queue length matters only when
+        # the tool group is busy"); a has no linear correlation with CT on its own, b keeps half of it
+        log_m += (1 - g) * (za + zb) / np.sqrt(2) + g * np.sqrt(2) * (za > 0) * zb
+    return np.exp(strength * log_m)
+
+
 def make_synthetic_fab(name: str = "FabA",
                        processes=None,
                        products_per_process: int = 3,
@@ -70,7 +116,14 @@ def make_synthetic_fab(name: str = "FabA",
                        noise_sd: float = 0.12,
                        nonlinearity: float = 1.0,
                        drift: float = 0.15,
-                       seed: int = 0):
+                       seed: int = 0,
+                       extra_drivers: int = 0,
+                       interaction: float = 0.0,
+                       extra_strength: float = 0.5,
+                       time_state: float = 0.0,
+                       time_feats: int = 0,
+                       time_rho: float = 0.0,
+                       time_tau_days: float = 3.0):
     """Generate a synthetic wafer-lot transaction dataset with a queueing-inspired CT model.
 
     Ground truth (per process) is a subset of ~8-11 features that drive CT through
@@ -81,10 +134,50 @@ def make_synthetic_fab(name: str = "FabA",
     -------
     df   : DataFrame with META_COLS + 54 features
     meta : dict with 'true_features' (per process), 'redundant_groups', 'noise_features'
+
+    Structure knobs (revision experiment E12; the defaults reproduce the original fab exactly)
+    ----------------------------------------------------------------------------------------
+    extra_drivers : number of otherwise-noise features (even, <= 16) that also drive the waiting time,
+                    in pairs (a, b). Raises the number of true drivers from 10-13 to 10-13 + extra_drivers.
+    interaction   : share of each pair's effect that is a pure interaction. With z the normal scores of
+                    a and b, the log-multiplier of the waiting time is
+                    extra_strength / sqrt(n_pairs) * [(1 - interaction) * (z_a + z_b) / sqrt(2)
+                    + interaction * sqrt(2) * 1(z_a > 0) * z_b]  (a gates b);
+                    at interaction = 1 the gate a has no linear correlation with CT on its own.
+    extra_strength: total effect size of the extra drivers; each of the extra_drivers/2 pairs gets
+                    extra_strength / sqrt(number of pairs), so the variance added to log CT does not
+                    depend on extra_drivers and the knob changes only how widely the signal is spread.
+    No random numbers are drawn for the knobs, so the rest of the data is identical for every setting.
+
+    Temporal knobs (revision experiment E13; the defaults reproduce the original fab exactly)
+    ----------------------------------------------------------------------------------------
+    In the generator above every feature is drawn independently per record. In the real extract many
+    features are window aggregates (e.g. utilisation over the previous week), which change slowly over the
+    90 days, take a different value at almost every time point and therefore act like a time stamp.
+    time_state    : strength of a latent congestion state L_p(t) of each process (stationary Ornstein-Uhlenbeck
+                    path, unit variance, correlation time time_tau_days) that multiplies the waiting time by
+                    exp(time_state * L_p(t)). No original feature measures L_p.
+    time_feats    : number of window-aggregate features (TIME_FEATURE_POOL, <= 16) that become slowly varying
+                    series of the process: z_j(t) = time_rho * L_p(t) + sqrt(1 - time_rho^2) * U_pj(t), with U_pj
+                    an own OU path (correlation time 2-10 days). Within each product-operation unit the feature
+                    keeps exactly its original values, re-assigned to the records in the order of z_j, so only
+                    the dependence on time (not the marginal distribution) changes.
+    time_rho      : 0 = each such feature is unrelated to L_p on its own, but together they identify the time
+                    period and so let a model recover L_p (an 'ID-like' key); > 0 = each is also a weak proxy.
+    The paths come from a separate generator seeded by `seed`, drawn in full for every setting.
     """
     rng = np.random.default_rng(seed)
     processes = list(processes or PROCESSES)
     t0 = pd.Timestamp(start)
+    assert not (extra_drivers and time_feats), "E12 extra drivers and E13 time features share features"
+    assert 0 <= time_feats <= len(TIME_FEATURE_POOL), time_feats
+    rng_t = np.random.default_rng([int(seed), 7919])
+    n_hours = int(days * 24) + 1
+    time_paths = {}
+    for p in processes:                       # latent state + 16 feature paths per process, always drawn
+        taus = np.r_[time_tau_days * 24, rng_t.uniform(2, 10, len(TIME_FEATURE_POOL)) * 24]
+        time_paths[p] = _ou_paths(rng_t, len(taus), n_hours, taus)
+    time_on = time_state > 0 or time_feats > 0
 
     # process-specific structure: which optional drivers matter and how strong
     proc_cfg = {}
@@ -147,7 +240,8 @@ def make_synthetic_fab(name: str = "FabA",
                         * (1 + c["batch_coef"] * (batch_size - 1) / 5)
                         * (1 + c["setup_coef"] * setup_time)
                         * (1 + c["down_coef"] * n_machines_down))
-                ct = (proc_time + wait) * np.exp(rng.normal(0, noise_sd, n))
+                eps = np.exp(rng.normal(0, noise_sd, n))
+                ct = (proc_time + wait) * eps
                 ct = np.clip(ct, 0.2, None)
 
                 # ---- redundant features (|r| > 0.8 with true drivers) -------------
@@ -193,6 +287,19 @@ def make_synthetic_fab(name: str = "FabA",
                     alarm_count_24h=rng.poisson(1.5, n), throughput_7d=rng.normal(500, 50, n),
                 )
                 block = pd.DataFrame(fdict)[FEATURE_NAMES]
+                if extra_drivers:
+                    mult = _extra_driver_multiplier(block, extra_drivers, interaction, extra_strength)
+                    ct = np.clip((proc_time + wait * mult) * eps, 0.2, None)
+                if time_on:
+                    P = time_paths[p][:, np.clip(np.round(ts_hours).astype(int), 0, n_hours - 1)]
+                    if time_state > 0:
+                        ct = np.clip((proc_time + wait * np.exp(time_state * P[0])) * eps, 0.2, None)
+                    for j, f in enumerate(TIME_FEATURE_POOL[:time_feats]):
+                        z = time_rho * P[0] + np.sqrt(1 - time_rho ** 2) * P[1 + j]
+                        vals = np.sort(block[f].to_numpy())
+                        newv = np.empty_like(vals)
+                        newv[np.argsort(z, kind="stable")] = vals
+                        block[f] = newv
                 block.insert(0, "ct", ct)
                 block.insert(0, "timestamp", ts)
                 block.insert(0, "process", p)
@@ -208,7 +315,7 @@ def make_synthetic_fab(name: str = "FabA",
     true_features = {}
     for p in processes:
         c = proc_cfg[p]
-        tf = list(true_common)
+        tf = list(true_common) + EXTRA_DRIVER_POOL[:extra_drivers]
         if c["layers_coef"] > 0:
             tf.append("n_layers")
         if c["batch_coef"] > 0:
@@ -227,6 +334,10 @@ def make_synthetic_fab(name: str = "FabA",
         feature_names=FEATURE_NAMES,
         feature_category=FEATURE_CATEGORY,
         proc_cfg=proc_cfg,
+        extra_drivers=EXTRA_DRIVER_POOL[:extra_drivers], interaction=interaction,
+        extra_strength=extra_strength,
+        time_state=time_state, time_features=TIME_FEATURE_POOL[:time_feats], time_rho=time_rho,
+        time_tau_days=time_tau_days,
     )
     # a redundant proxy (e.g. util_min) counts as recovering its group's true driver
     meta["equivalence"] = {f: g[0] for g in meta["redundant_groups"] for f in g}

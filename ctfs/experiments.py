@@ -37,8 +37,10 @@ def _ensure(path):
 
 
 def _dump(obj, path):
-    with open(path, "w") as f:
+    # write to a temporary file first, so that a run stopped mid-write never leaves a truncated file
+    with open(path + ".tmp", "w") as f:
         json.dump(obj, f, indent=1, default=_json_default)
+    os.replace(path + ".tmp", path)
 
 
 def _json_default(o):
@@ -60,7 +62,15 @@ def _as_list(x):
 
 
 def log(msg):
-    print(time.strftime("%H:%M:%S"), msg, flush=True)
+    line = f"{time.strftime('%H:%M:%S')} {msg}"
+    print(line, flush=True)
+    lf = os.environ.get("CTFS_LOGFILE")          # set by --logfile; inherited by the worker processes
+    if lf:
+        try:
+            with open(lf, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except OSError:
+            pass
 
 
 def load_dataset(cfg, which="main"):
@@ -81,8 +91,11 @@ def load_dataset(cfg, which="main"):
 
 def _run_one(method, dproc, feats, cfg, seed, cache_path=None, **kw):
     if cache_path and os.path.exists(cache_path):
-        with open(cache_path) as f:
-            return json.load(f)
+        try:
+            with open(cache_path) as f:
+                return json.load(f)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            os.remove(cache_path)            # truncated by an interrupted run: recompute
     r = run_method(method, dproc, feats, cfg, seed=seed, **kw)
     if cache_path:
         _dump(r, cache_path)

@@ -1,0 +1,25 @@
+process,method,MRA
+lithography,elastic net,0.7601425547029252
+lithography,stepwise OLS (AIC),0.7580955868984377
+lithography,stepwise OLS (BIC),0.7666472627353609
+lithography,VIF elimination,0.7199865492384362
+implantation,elastic net,0.7123594215895739
+implantation,stepwise OLS (AIC),0.7102582866792817
+implantation,stepwise OLS (BIC),0.7199379005658961
+implantation,VIF elimination,0.6748714938039841
+etching,elastic net,0.7566614158468997
+etching,stepwise OLS (AIC),0.7807366176774193
+etching,stepwise OLS (BIC),0.7898712641322886
+etching,VIF elimination,0.740809657584634
+metalization,elastic net,0.7094706972439829
+metalization,stepwise OLS (AIC),0.7261459379462305
+metalization,stepwise OLS (BIC),0.7302097203020941
+metalization,VIF elimination,0.6873175067625521
+deposition,elastic net,0.6691863413060413
+deposition,stepwise OLS (AIC),0.68084425380679
+deposition,stepwise OLS (BIC),0.6883237639650037
+deposition,VIF elimination,0.6359218430392651
+planarization,elastic net,0.7214741250675185
+planarization,stepwise OLS (AIC),0.7307207119299293
+planarization,stepwise OLS (BIC),0.7385475105971723
+planarization,VIF elimination,0.696202445391543
